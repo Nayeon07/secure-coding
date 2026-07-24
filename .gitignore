@@ -1,3 +1,9 @@
 *.db
 *.pptx
 __pycache__
+.venv/
+.env
+instance/
+uploads/
+.pytest_cache/
+htmlcov/

@@ -1,8 +1,38 @@
 {% extends "base.html" %}
-{% block title %}상품 상세보기{% endblock %}
+{% block title %}{{ product.title }} · Tiny Market{% endblock %}
 {% block content %}
-<h2>{{ product.title }}</h2>
-<p>{{ product.description }}</p>
-<p>가격: {{ product.price }}</p>
-<p>판매자: {{ seller.username if seller else '알 수 없음' }}</p>
+<article class="product-detail">
+  <div class="detail-image">
+    {% if product.image_name %}<img src="{{ url_for('product_image', image_name=product.image_name) }}" alt="{{ product.title }}">
+    {% else %}<div class="image-placeholder">이미지 없음</div>{% endif %}
+  </div>
+  <div class="detail-info">
+    <span class="status-badge {{ product.status|product_status_class }}">{{ product.status|product_status_label }}</span>
+    <h1>{{ product.title }}</h1>
+    <p class="detail-price">{{ '{:,}'.format(product.price) }} 포인트</p>
+    <div class="seller-row">
+      <span class="avatar">{{ seller.username[0]|upper if seller else '?' }}</span>
+      <div><span class="compact-subtitle">판매자</span><br>{% if seller %}<a class="compact-title" href="{{ url_for('user_profile', user_id=seller.id) }}">{{ seller.username }}</a>{% else %}알 수 없음{% endif %}</div>
+    </div>
+    <p class="detail-description">{{ product.description }}</p>
+    {% if current_user.is_authenticated and (current_user.id == product.seller_id or current_user.role == 'ADMIN') %}
+    <div class="action-row">
+      <a class="button" href="{{ url_for('edit_product', product_id=product.id) }}">상품 수정</a>
+      <form class="inline-form" method="post" action="{{ url_for('delete_product', product_id=product.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button-danger" type="submit">상품 삭제</button>
+      </form>
+    </div>
+    {% endif %}
+    {% if current_user.is_authenticated and current_user.id != product.seller_id %}
+    <div class="stack">
+      {% if product.status == 'ACTIVE' %}
+      <form method="post" action="{{ url_for('start_product_conversation', product_id=product.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button-block" type="submit">판매자와 채팅하기</button>
+      </form>
+      {% endif %}
+      <a class="muted-link" href="{{ url_for('report', target_type='PRODUCT', target_id=product.id) }}">이 상품 신고하기</a>
+    </div>
+    {% endif %}
+  </div>
+</article>
 {% endblock %}

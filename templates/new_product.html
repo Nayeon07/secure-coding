@@ -1,12 +1,8 @@
-{% extends "base.html" %}
-{% block title %}새 상품 등록{% endblock %}
-{% block content %}
-<h2>상품 등록</h2>
-<form method="post">
-  제목: <input type="text" name="title" required><br>
-  설명: <br>
-  <textarea name="description" rows="4" cols="50" required></textarea><br>
-  가격: <input type="text" name="price" required><br>
-  <button type="submit">등록하기</button>
-</form>
-{% endblock %}
+{% extends "base.html" %}{% block title %}상품 등록 · Tiny Market{% endblock %}
+{% block content %}<div class="page-narrow"><header class="page-header"><p class="eyebrow">Sell</p><h1>내 물건 팔기</h1><p class="subtitle">사진과 설명을 자세히 작성하면 더 빠르게 거래할 수 있어요.</p></header>
+<form class="panel stack" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div><label for="title">상품명</label><input id="title" type="text" name="title" maxlength="100" required></div>
+<div><label for="description">상품 설명</label><textarea id="description" name="description" rows="6" maxlength="2000" required></textarea></div>
+<div><label for="price">가격</label><input id="price" type="number" name="price" min="0" max="1000000000" step="1" required></div>
+<div><label for="image">상품 이미지</label><input id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp" required></div>
+<button type="submit">상품 등록하기</button></form></div>{% endblock %}

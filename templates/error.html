@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ status_code }} · Tiny Market{% endblock %}
+{% block content %}
+<section class="panel error-card">
+  <span class="error-code">ERROR {{ status_code }}</span>
+  <h1>{{ error_title }}</h1>
+  <p class="subtitle">{{ error_message }}</p>
+  <div class="action-row">
+    <a class="button" href="{{ url_for('dashboard') if current_user.is_authenticated else url_for('index') }}">홈으로</a>
+  </div>
+</section>
+{% endblock %}

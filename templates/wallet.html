@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}거래 내역 · Tiny Market{% endblock %}
+{% block content %}
+<header class="page-header"><p class="eyebrow">Transactions</p><h1>거래 내역</h1></header>
+<section class="balance-card panel"><p class="balance-label">사용 가능 잔액</p><p class="balance-value">{{ '{:,}'.format(wallet.balance) }} 포인트</p></section>
+<section class="section"><div class="section-heading"><h2>최근 거래</h2></div><ul class="compact-list">
+{% for transaction in transactions %}<li class="compact-item"><div class="compact-main"><span class="compact-title">{% if transaction.sender_id == current_user.id %}구매{% else %}판매{% endif %}{% if transaction.product %} · {{ transaction.product.title }}{% endif %}</span><span class="compact-subtitle">{{ transaction.created_at.strftime('%Y-%m-%d %H:%M') }} UTC</span></div><strong>{% if transaction.sender_id == current_user.id %}-{% else %}+{% endif %}{{ '{:,}'.format(transaction.amount) }} 포인트</strong></li>{% else %}<li class="empty-state">아직 거래 내역이 없습니다.</li>{% endfor %}
+</ul></section>
+{% endblock %}

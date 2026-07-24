@@ -1,11 +1,16 @@
-{% extends "base.html" %}
-{% block title %}신고하기{% endblock %}
+{% extends "base.html" %}{% block title %}신고하기 · Tiny Market{% endblock %}
 {% block content %}
-<h2>신고하기</h2>
-<form method="post">
-  신고 대상 (사용자ID 또는 상품ID): <input type="text" name="target_id" required><br>
-  신고 사유: <br>
-  <textarea name="reason" rows="4" cols="50" required></textarea><br>
-  <button type="submit">신고 접수</button>
-</form>
+<div class="page-narrow"><header class="page-header"><p class="eyebrow">Safety</p><h1>신고하기</h1><p class="subtitle">운영 정책에 위반되는 사용자나 상품을 알려주세요.</p></header>
+<form class="panel form-stack" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% set preset_type = request.args.get('target_type', '') %}{% set preset_id = request.args.get('target_id', '') %}
+  {% if preset_type in ['USER', 'PRODUCT'] and preset_id %}
+  <div class="info-note">신고 대상: <strong>{{ '사용자' if preset_type == 'USER' else '상품' }}</strong></div>
+  <input type="hidden" name="target_type" value="{{ preset_type }}"><input type="hidden" name="target_id" value="{{ preset_id }}">
+  {% else %}
+  <div><label for="target-type">신고 유형</label><select id="target-type" name="target_type" required><option value="USER">사용자</option><option value="PRODUCT">상품</option></select></div>
+  <div><label for="target-id">신고 대상 ID</label><input id="target-id" type="text" name="target_id" required></div>
+  {% endif %}
+  <div><label for="reason">신고 사유</label><textarea id="reason" name="reason" rows="6" minlength="10" maxlength="500" placeholder="확인할 수 있도록 구체적으로 작성해 주세요." required></textarea></div>
+  <div class="action-row"><button type="submit">신고 접수</button><a class="button button-secondary" href="{{ request.referrer or url_for('dashboard') }}">취소</a></div>
+</form></div>
 {% endblock %}

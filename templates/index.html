@@ -1,6 +1,39 @@
 {% extends "base.html" %}
-{% block title %}환영합니다{% endblock %}
+{% block title %}Tiny Market{% endblock %}
 {% block content %}
-<h1>My Market에 오신 것을 환영합니다</h1>
-<p><a href="{{ url_for('login') }}">로그인</a> 또는 <a href="{{ url_for('register') }}">회원가입</a> 해주세요.</p>
+<section class="hero">
+  <p class="eyebrow">우리 동네 중고거래</p>
+  <h1>좋은 물건의<br>다음 주인을 만나보세요.</h1>
+  <p>필요한 물건을 발견하고 판매자와 대화한 뒤, 안전하게 거래할 수 있습니다.</p>
+  <div class="hero-actions">
+    <a class="button" href="{{ url_for('register') }}">시작하기</a>
+    <a class="button button-secondary" href="{{ url_for('login') }}">로그인</a>
+  </div>
+</section>
+<section class="section">
+  <div class="section-heading"><h2>판매 중인 상품</h2></div>
+  <form class="search-form panel" method="get" action="{{ url_for('index') }}">
+    <input type="search" name="q" value="{{ query or '' }}" maxlength="100" placeholder="어떤 물건을 찾고 있나요?" aria-label="상품 검색">
+    <button type="submit">검색</button>
+  </form>
+</section>
+<section class="section product-grid">
+  {% for product in products %}
+  <article class="product-card">
+    <a href="{{ url_for('view_product', product_id=product.id) }}">
+      <div class="product-thumbnail">
+        {% if product.image_name %}<img src="{{ url_for('product_image', image_name=product.image_name) }}" alt="{{ product.title }}">
+        {% else %}<div class="image-placeholder">이미지 없음</div>{% endif %}
+      </div>
+      <div class="product-card-body">
+        <span class="product-card-title">{{ product.title }}</span>
+        <span class="product-card-price">{{ '{:,}'.format(product.price) }} 포인트</span>
+        <div class="product-meta"><span class="status-badge {{ product.status|product_status_class }}">{{ product.status|product_status_label }}</span></div>
+      </div>
+    </a>
+  </article>
+  {% else %}
+  <div class="empty-state">조건에 맞는 상품이 없습니다.</div>
+  {% endfor %}
+</section>
 {% endblock %}

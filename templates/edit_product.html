@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}상품 수정 · Tiny Market{% endblock %}
+{% block content %}<div class="page-narrow"><header class="page-header"><p class="eyebrow">Edit listing</p><h1>상품 수정</h1></header>
+<form class="panel stack" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div><label for="title">상품명</label><input id="title" type="text" name="title" value="{{ product.title }}" maxlength="100" required></div>
+<div><label for="description">상품 설명</label><textarea id="description" name="description" rows="6" maxlength="2000" required>{{ product.description }}</textarea></div>
+<div><label for="price">가격</label><input id="price" type="number" name="price" value="{{ product.price }}" min="0" max="1000000000" required></div>
+<div><label for="status">판매 상태</label><select id="status" name="status"><option value="ACTIVE" {% if product.status == 'ACTIVE' %}selected{% endif %}>판매중</option><option value="SOLD" {% if product.status == 'SOLD' %}selected{% endif %}>판매완료</option></select></div>
+<div><label for="image">새 이미지 (선택)</label><input id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp"></div>
+<div class="action-row"><button type="submit">변경사항 저장</button><a class="button button-secondary" href="{{ url_for('view_product', product_id=product.id) }}">취소</a></div></form></div>{% endblock %}

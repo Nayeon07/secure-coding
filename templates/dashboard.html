@@ -1,44 +1,54 @@
 {% extends "base.html" %}
-{% block title %}대시보드{% endblock %}
+{% block title %}홈 · Tiny Market{% endblock %}
 {% block content %}
-<h2>대시보드</h2>
-<h3>등록된 상품</h3>
-<ul>
-  {% for product in products %}
-    <li>
-      <a href="{{ url_for('view_product', product_id=product.id) }}">{{ product.title }}</a>
-      - 가격: {{ product.price }}
+<header class="page-header-row">
+  <div><p class="eyebrow">Marketplace</p><h1>반가워요, {{ current_user.username }}님</h1><p class="subtitle">새로 올라온 상품을 둘러보세요.</p></div>
+  <a class="button" href="{{ url_for('new_product') }}">+ 내 물건 팔기</a>
+</header>
+<form class="search-form panel" method="get" action="{{ url_for('dashboard') }}">
+  <input type="search" name="q" value="{{ query or '' }}" maxlength="100" placeholder="상품명이나 설명으로 검색" aria-label="상품 검색">
+  <button type="submit">검색</button>
+</form>
+
+<section class="section">
+  <div class="section-heading"><h2>판매 중인 상품</h2><span class="count">{{ products|length }}개</span></div>
+  <div class="product-grid">
+    {% for product in products %}
+    <article class="product-card">
+      <a href="{{ url_for('view_product', product_id=product.id) }}">
+        <div class="product-thumbnail">
+          {% if product.image_name %}<img src="{{ url_for('product_image', image_name=product.image_name) }}" alt="{{ product.title }}">
+          {% else %}<div class="image-placeholder">이미지 없음</div>{% endif %}
+        </div>
+        <div class="product-card-body">
+          <span class="product-card-title">{{ product.title }}</span>
+          <span class="product-card-price">{{ '{:,}'.format(product.price) }} 포인트</span>
+          <div class="product-meta"><span class="status-badge {{ product.status|product_status_class }}">{{ product.status|product_status_label }}</span></div>
+        </div>
+      </a>
+    </article>
+    {% else %}<div class="empty-state">조건에 맞는 상품이 없습니다.</div>{% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-heading"><h2>내 상품 관리</h2><a class="muted-link" href="{{ url_for('new_product') }}">상품 등록</a></div>
+  <ul class="compact-list">
+    {% for product in my_products %}
+    <li class="compact-item">
+      <div class="compact-main"><a class="compact-title" href="{{ url_for('view_product', product_id=product.id) }}">{{ product.title }}</a><span class="compact-subtitle">{{ '{:,}'.format(product.price) }} 포인트</span></div>
+      <span class="status-badge {{ product.status|product_status_class }}">{{ product.status|product_status_label }}</span>
     </li>
-  {% endfor %}
-</ul>
-<p><a href="{{ url_for('new_product') }}">새 상품 등록</a></p>
+    {% else %}<li class="empty-state">아직 등록한 상품이 없습니다.</li>{% endfor %}
+  </ul>
+</section>
 
-<h3>실시간 채팅</h3>
-<div id="chat">
-  <ul id="messages"></ul>
-  <input id="chat_input" type="text" placeholder="메시지를 입력하세요">
-  <button onclick="sendMessage()">전송</button>
-</div>
-
-<script type="text/javascript">
-  var socket = io();
-  socket.on('connect', function() {
-    console.log("채팅 서버에 연결됨");
-  });
-  socket.on('message', function(data) {
-    var messages = document.getElementById('messages');
-    var item = document.createElement('li');
-    item.textContent = data.username + ": " + data.message;
-    messages.appendChild(item);
-    window.scrollTo(0, document.body.scrollHeight);
-  });
-  function sendMessage() {
-    var input = document.getElementById('chat_input');
-    var message = input.value;
-    if (message) {
-      socket.emit('send_message', { 'username': "{{ user.username }}", 'message': message });
-      input.value = "";
-    }
-  }
-</script>
+<section class="section panel">
+  <div class="section-heading"><div><h2>동네 채팅</h2><p class="subtitle">모두가 함께 보는 실시간 대화입니다.</p></div></div>
+  <div id="chat" data-chat-mode="global">
+    <ul id="messages">{% for message in global_messages %}<li class="chat-message" data-timestamp="{{ message.created_at|utc_iso }}">{{ message.sender.username }}: {{ message.body }}</li>{% endfor %}</ul>
+    <div class="chat-compose"><input id="chat-input" type="text" maxlength="500" placeholder="메시지를 입력하세요"><button id="chat-send" type="button">전송</button></div>
+  </div>
+</section>
+<script src="{{ url_for('static', filename='js/chat.js') }}" defer></script>
 {% endblock %}

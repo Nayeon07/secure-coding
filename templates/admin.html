@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}관리자 · Tiny Market{% endblock %}
+{% block main_class %}admin-shell{% endblock %}
+{% block content %}
+<header class="page-header-row">
+  <div><p class="eyebrow">Administration</p><h1>관리자 대시보드</h1><p class="subtitle">신고, 사용자, 상품과 시스템 활동을 관리합니다.</p></div>
+</header>
+
+<section class="admin-stats" aria-label="운영 현황">
+  <div class="stat-card"><span class="stat-label">전체 사용자</span><strong class="stat-value">{{ users|length }}</strong></div>
+  <div class="stat-card"><span class="stat-label">등록 상품</span><strong class="stat-value">{{ products|length }}</strong></div>
+  <div class="stat-card"><span class="stat-label">처리 대기 신고</span><strong class="stat-value">{{ reports|selectattr('status', 'equalto', 'PENDING')|list|length }}</strong></div>
+  <div class="stat-card"><span class="stat-label">전체 대화</span><strong class="stat-value">{{ conversations|length }}</strong></div>
+</section>
+
+<div class="admin-grid">
+  <section class="panel admin-section admin-section-wide">
+    <div class="section-heading"><div><h2>신고 관리</h2><p class="subtitle">신고 내용을 검토한 뒤 승인하거나 기각합니다.</p></div></div>
+    <div class="table-scroll"><table class="data-table">
+      <thead><tr><th>대상</th><th>대상 ID</th><th>사유</th><th>상태</th><th>처리</th></tr></thead>
+      <tbody>{% for report in reports %}<tr>
+        <td>{{ '사용자' if report.target_type == 'USER' else '상품' }}</td><td class="code-text" title="{{ report.target_id }}">{{ report.target_id }}</td><td>{{ report.reason }}</td><td>{{ {'PENDING':'처리 대기','APPROVED':'승인','REJECTED':'기각'}.get(report.status, report.status) }}</td>
+        <td><div class="table-actions">{% if report.status == 'PENDING' %}
+          <form method="post" action="{{ url_for('review_report', report_id=report.id, decision='approve') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button-small" type="submit">승인</button></form>
+          <form method="post" action="{{ url_for('review_report', report_id=report.id, decision='reject') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button-small button-secondary" type="submit">기각</button></form>
+        {% else %}<span class="compact-subtitle">처리 완료</span>{% endif %}</div></td>
+      </tr>{% else %}<tr><td colspan="5">신고가 없습니다.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+
+  <section class="panel admin-section">
+    <div class="section-heading"><h2>사용자 관리</h2></div>
+    <div class="table-scroll"><table class="data-table">
+      <thead><tr><th>사용자</th><th>역할</th><th>상태 변경</th></tr></thead>
+      <tbody>{% for user in users %}<tr><td>{{ user.username }}</td><td>{{ '관리자' if user.role == 'ADMIN' else '일반' }}</td><td>
+      {% if user.role != 'ADMIN' %}<form class="table-actions" method="post" action="{{ url_for('admin_user_status', user_id=user.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="status" aria-label="{{ user.username }} 상태"><option value="ACTIVE" {% if user.status == 'ACTIVE' %}selected{% endif %}>활성</option><option value="SUSPENDED" {% if user.status == 'SUSPENDED' %}selected{% endif %}>정지</option><option value="DORMANT" {% if user.status == 'DORMANT' %}selected{% endif %}>휴면</option></select><button class="button-small" type="submit">변경</button></form>{% else %}<span class="compact-subtitle">변경 불가</span>{% endif %}
+      </td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+
+  <section class="panel admin-section">
+    <div class="section-heading"><h2>상품 관리</h2></div>
+    <div class="table-scroll"><table class="data-table">
+      <thead><tr><th>상품</th><th>현재 상태</th><th>상태 변경</th></tr></thead>
+      <tbody>{% for product in products %}<tr><td><a href="{{ url_for('view_product', product_id=product.id) }}">{{ product.title }}</a></td><td><span class="status-badge {{ product.status|product_status_class }}">{{ product.status|product_status_label }}</span></td><td><form class="table-actions" method="post" action="{{ url_for('admin_product_status', product_id=product.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="status" aria-label="{{ product.title }} 상태"><option value="ACTIVE" {% if product.status == 'ACTIVE' %}selected{% endif %}>판매중</option><option value="SOLD" {% if product.status == 'SOLD' %}selected{% endif %}>판매완료</option><option value="BLOCKED" {% if product.status == 'BLOCKED' %}selected{% endif %}>검토중</option><option value="DELETED" {% if product.status == 'DELETED' %}selected{% endif %}>삭제됨</option></select><button class="button-small" type="submit">변경</button></form></td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+
+  <section class="panel admin-section">
+    <div class="section-heading"><h2>최근 거래</h2></div>
+    <ul class="compact-list">{% for item in transactions %}<li class="compact-item"><div class="compact-main"><span class="compact-title">{{ '{:,}'.format(item.amount) }} 포인트</span><span class="compact-subtitle code-text">{{ item.sender_id }} → {{ item.receiver_id }}</span></div><span class="status-badge status-active">{{ '완료' if item.status == 'COMPLETED' else item.status }}</span></li>{% else %}<li class="empty-state">거래가 없습니다.</li>{% endfor %}</ul>
+  </section>
+
+  <section class="panel admin-section">
+    <div class="section-heading"><h2>최근 채팅</h2></div>
+    <ul class="compact-list">{% for item in chat_messages %}<li class="compact-item"><div class="compact-main"><span class="compact-title">{{ item.sender.username }}</span><span class="compact-subtitle">{{ item.body }}</span></div><form class="inline-form" method="post" action="{{ url_for('admin_delete_message', message_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button-small button-danger" type="submit">삭제</button></form></li>{% else %}<li class="empty-state">메시지가 없습니다.</li>{% endfor %}</ul>
+  </section>
+
+  <section class="panel admin-section">
+    <div class="section-heading"><h2>사용자 잔액</h2></div>
+    <div class="table-scroll"><table class="data-table">
+      <thead><tr><th>사용자 ID</th><th>잔액</th></tr></thead>
+      <tbody>{% for item in wallets %}<tr><td class="code-text" title="{{ item.user_id }}">{{ item.user_id }}</td><td>{{ '{:,}'.format(item.balance) }} 포인트</td></tr>{% else %}<tr><td colspan="2">지갑 정보가 없습니다.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+
+  <section class="panel admin-section">
+    <div class="section-heading"><h2>대화 현황</h2></div>
+    <div class="table-scroll"><table class="data-table">
+      <thead><tr><th>대화 ID</th><th>참여자</th><th>메시지</th></tr></thead>
+      <tbody>{% for item in conversations %}<tr><td class="code-text" title="{{ item.id }}">{{ item.id }}</td><td>{{ item.members|length }}명</td><td>{{ item.messages|length }}개</td></tr>{% else %}<tr><td colspan="3">대화가 없습니다.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+
+  <section class="panel admin-section admin-section-wide">
+    <div class="section-heading"><div><h2>감사 로그</h2><p class="subtitle">관리자와 시스템의 중요 작업을 추적하는 변경 이력입니다.</p></div></div>
+    <p class="info-note">누가 어떤 대상에 어떤 작업을 수행했는지 기록해 관리자 오남용 추적과 보안 사고 조사에 사용합니다.</p>
+    <div class="table-scroll"><table class="data-table">
+      <thead><tr><th>시각</th><th>작업</th><th>대상 종류</th><th>대상 ID</th><th>결과</th></tr></thead>
+      <tbody>{% for item in audits %}<tr><td>{{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ item.action }}</td><td>{{ item.target_type }}</td><td class="code-text" title="{{ item.target_id }}">{{ item.target_id }}</td><td>{{ item.result }}</td></tr>{% else %}<tr><td colspan="5">기록된 중요 작업이 없습니다.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+</div>
+{% endblock %}

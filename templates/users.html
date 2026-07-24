@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}이웃 찾기 · Tiny Market{% endblock %}
+{% block content %}
+<header class="page-header"><p class="eyebrow">Neighbors</p><h1>이웃 찾기</h1><p class="subtitle">사용자명으로 판매자를 찾고 공개 프로필을 확인하세요.</p></header>
+<form class="search-form panel" method="get"><input type="search" name="q" value="{{ query or '' }}" maxlength="30" placeholder="사용자명 검색" aria-label="사용자명 검색"><button type="submit">검색</button></form>
+<section class="section"><ul class="compact-list">{% for user in users %}<li class="compact-item"><div class="profile-summary"><span class="avatar">{{ user.username[0]|upper }}</span><a class="compact-title" href="{{ url_for('user_profile', user_id=user.id) }}">{{ user.username }}</a></div><a class="button button-secondary" href="{{ url_for('user_profile', user_id=user.id) }}">프로필 보기</a></li>{% else %}<li class="empty-state">조건에 맞는 사용자가 없습니다.</li>{% endfor %}</ul></section>
+{% endblock %}

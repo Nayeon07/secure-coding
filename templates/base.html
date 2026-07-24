@@ -2,112 +2,50 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <title>{% block title %}My Market{% endblock %}</title>
-  <!-- Socket.IO 클라이언트 라이브러리 -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
-  <style>
-    /* Notion 스타일 미니멀 디자인 */
-    body {
-      background-color: #F7F7F7;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      margin: 0;
-      padding: 0;
-      color: #333;
-    }
-    nav {
-      background-color: #fff;
-      padding: 20px;
-      border-bottom: 1px solid #e0e0e0;
-    }
-    nav a {
-      text-decoration: none;
-      color: #555;
-      margin-right: 15px;
-      font-weight: 500;
-    }
-    .container {
-      max-width: 800px;
-      margin: 40px auto;
-      background-color: #fff;
-      padding: 40px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-      border-radius: 8px;
-    }
-    h1, h2, h3 {
-      font-weight: 600;
-      margin-bottom: 20px;
-    }
-    input, textarea, button {
-      width: 100%;
-      padding: 10px;
-      margin-bottom: 20px;
-      border: 1px solid #e0e0e0;
-      border-radius: 4px;
-      font-size: 16px;
-    }
-    button {
-      background-color: #007AFF;
-      color: #fff;
-      border: none;
-      cursor: pointer;
-      transition: background-color 0.2s;
-    }
-    button:hover {
-      background-color: #005BB5;
-    }
-    ul {
-      list-style: none;
-      padding: 0;
-    }
-    li {
-      padding: 10px;
-      border-bottom: 1px solid #e0e0e0;
-    }
-    .flash {
-      background-color: #FFECB3;
-      padding: 10px;
-      border: 1px solid #FFB74D;
-      border-radius: 4px;
-      margin-bottom: 20px;
-    }
-    /* 채팅 영역 스타일 */
-    #chat {
-      margin-top: 40px;
-    }
-    #messages {
-      height: 200px;
-      overflow-y: auto;
-      border: 1px solid #e0e0e0;
-      padding: 10px;
-      border-radius: 4px;
-      margin-bottom: 10px;
-      background-color: #fafafa;
-    }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Tiny Market{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js" defer></script>
 </head>
 <body>
-  <nav>
-    {% if session.get('user_id') %}
-      <a href="{{ url_for('dashboard') }}">대시보드</a>
-      <a href="{{ url_for('profile') }}">프로필</a>
-      <a href="{{ url_for('report') }}">신고하기</a>
-      <a href="{{ url_for('logout') }}">로그아웃</a>
-    {% else %}
-      <a href="{{ url_for('login') }}">로그인</a>
-      <a href="{{ url_for('register') }}">회원가입</a>
-    {% endif %}
-  </nav>
-  <div class="container">
-    {% with messages = get_flashed_messages() %}
+  <header class="site-header">
+    <nav class="nav-shell" aria-label="주요 메뉴">
+      <a class="brand" href="{{ url_for('dashboard') if current_user.is_authenticated else url_for('index') }}">Tiny Market</a>
+      {% if current_user.is_authenticated %}
+      <div class="nav-links">
+        <a class="nav-link" href="{{ url_for('dashboard') }}">홈</a>
+        <a class="nav-link" href="{{ url_for('messages') }}">채팅</a>
+        <a class="nav-link" href="{{ url_for('users') }}">이웃</a>
+        <a class="nav-link" href="{{ url_for('wallet') }}">거래내역</a>
+        <a class="nav-link" href="{{ url_for('profile') }}">프로필</a>
+        {% if current_user.role == 'ADMIN' %}<a class="nav-link" href="{{ url_for('admin_dashboard') }}">관리자</a>{% endif %}
+      </div>
+      <div class="nav-actions">
+        <a class="button button-secondary" href="{{ url_for('new_product') }}">상품 등록</a>
+        <form class="inline-form" method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="logout-button" type="submit">로그아웃</button>
+        </form>
+      </div>
+      {% else %}
+      <div class="nav-actions">
+        <a class="nav-link" href="{{ url_for('login') }}">로그인</a>
+        <a class="button" href="{{ url_for('register') }}">회원가입</a>
+      </div>
+      {% endif %}
+    </nav>
+  </header>
+  <main class="page-shell {% block main_class %}{% endblock %}">
+    {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
-        <ul>
-          {% for message in messages %}
-            <li class="flash">{{ message }}</li>
-          {% endfor %}
-        </ul>
+      <ul class="flash-list" aria-live="polite">
+        {% for category, message in messages %}
+          <li class="flash {{ category }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
       {% endif %}
     {% endwith %}
     {% block content %}{% endblock %}
-  </div>
+  </main>
 </body>
 </html>

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ other.username if other else '1:1 대화' }} · 채팅{% endblock %}
+{% block content %}
+<header class="page-header"><p class="eyebrow">Private chat</p><h1>{{ other.username if other else '1:1 대화' }}</h1></header>
+{% if conversation.product %}
+<section class="compact-item">
+  <div class="compact-main">
+    <span class="compact-subtitle">거래 상품</span>
+    <a class="compact-title" href="{{ url_for('view_product', product_id=conversation.product.id) }}">{{ conversation.product.title }}</a>
+    <span class="compact-subtitle">{{ '{:,}'.format(conversation.product.price) }} 포인트</span>
+  </div>
+  <span class="status-badge {{ conversation.product.status|product_status_class }}">{{ conversation.product.status|product_status_label }}</span>
+  {% if current_user.id != conversation.product.seller_id and conversation.product.status == 'ACTIVE' %}
+  <form class="inline-form" method="post" action="{{ url_for('purchase_product', conversation_id=conversation.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="idempotency_key" value="{{ purchase_key }}">
+    <button type="submit">{{ '{:,}'.format(conversation.product.price) }} 포인트로 구매</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+<section class="section panel">
+  <div id="chat" data-chat-mode="private" data-conversation-id="{{ conversation.id }}">
+    <ul id="private-messages">{% for message in messages %}<li class="chat-message" data-timestamp="{{ message.created_at|utc_iso }}">{{ message.sender.username }}: {{ message.body }}</li>{% endfor %}</ul>
+    <div class="chat-compose"><input id="private-input" type="text" maxlength="500" placeholder="메시지를 입력하세요"><button id="private-send" type="button">전송</button></div>
+  </div>
+</section>
+<script src="{{ url_for('static', filename='js/chat.js') }}" defer></script>
+{% endblock %}
